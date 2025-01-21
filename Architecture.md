@@ -1,6 +1,5 @@
 # Global View
 
-There are 3 ESPHome components:
 ## ble_adv_handler
 
 The main component containing most of the technical framework, it is unique. The main class is `BleAdvHandler`, it handles the following roles:

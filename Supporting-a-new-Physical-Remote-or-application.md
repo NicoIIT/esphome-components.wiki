@@ -9,7 +9,7 @@ The translators are defined in Python in ble_adv_handler/translator.py. A basic 
         Trans(CT.LIGHT_ON, 0x08),
         Trans(CT.LIGHT_OFF, 0x06),
         Trans(CT.LIGHT_SEC_TOGGLE, 0x13),
-        Trans(Cmd(CT.LIGHT_WCOLOR, 3, [0, "0.1f"]), 0x10), # night mode
+        Trans(Cmd(CT.LIGHT_WCOLOR, 3, [0,0.1]), 0x10), # night mode
         Trans(Cmd(CT.LIGHT_CCT, 1), 0x0A).multi_args(1), # K+ 
         Trans(Cmd(CT.LIGHT_CCT, 2), 0x0B).multi_args(1), # K-
         Trans(Cmd(CT.LIGHT_DIM, 1), 0x02).multi_args(1), # B+
@@ -262,7 +262,8 @@ ble_adv_handler:
         - gen:
             cmd: LIGHT_WCOLOR
             param: 0
-            args: [0,0]
+            arg0: 0
+            arg1: 0
           enc:
             cmd: 0x21
           modifiers:
@@ -287,4 +288,27 @@ Here we define:
 * a codec with id 'my_codec' using settings similar to the ones of 'FanLamp_pro / v2', but using the custom translator 'my_translator' and a different header _FA.FA_
 
 This allows a simplified approach when there is no need to define a new C++ encoder but use an existing one.
+
+Note that `yaml` also allows definition as dictionary, so it makes things more 'compact' and I would say I prefer, but it's anyone's choice:
+```yaml
+      ...
+      cmds:
+        - {gen: {cmd: LIGHT_ON}, enc: {cmd: 0x10}}
+        - {gen: {cmd: LIGHT_OFF}, enc: {cmd: 0x11}}
+        - {gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}, enc: {cmd: 0x21}, modifiers: {function: multi_args, args: 255}}
+
+```
+Or even:
+```yaml
+      ...
+      cmds:
+        - gen: {cmd: LIGHT_ON}
+          enc: {cmd: 0x10}
+        - gen: {cmd: LIGHT_OFF}
+          enc: {cmd: 0x11}
+        - gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}
+          enc: {cmd: 0x21}
+          modifiers: {function: multi_args, args: 255}
+
+```
 

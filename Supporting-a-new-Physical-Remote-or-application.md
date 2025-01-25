@@ -3,18 +3,20 @@ Supporting a new Physical Remote or Android Phone application means the followin
 * Encode / Decode a `BleAdvEncCmd` from / into a buffer (base of BLE ADV Message). This is also specific to an application, but generic for all the commands, done by an implementation of a `BleAdvEncoder` in C++ directly, and a definition in Python.
 
 # The Translator
+
+## Global view
 The translators are defined in Python in ble_adv_handler/translator.py. A basic example is as follow:
 ``` python
     FullTranslator('default_translator_remote', None, [
-        Trans(CT.LIGHT_ON, 0x08),
-        Trans(CT.LIGHT_OFF, 0x06),
-        Trans(CT.LIGHT_SEC_TOGGLE, 0x13),
-        Trans(Cmd(CT.LIGHT_WCOLOR, 3, [0,0.1]), 0x10), # night mode
-        Trans(Cmd(CT.LIGHT_CCT, 1), 0x0A).multi_args(1), # K+ 
-        Trans(Cmd(CT.LIGHT_CCT, 2), 0x0B).multi_args(1), # K-
-        Trans(Cmd(CT.LIGHT_DIM, 1), 0x02).multi_args(1), # B+
-        Trans(Cmd(CT.LIGHT_DIM, 2), 0x03).multi_args(1), # B-
-        Trans(Cmd(CT.LIGHT_WCOLOR, 2), 0x07), # CCT / brightness Cycle
+        Trans(LightCmd(CT.ON), EncCmd(0x08)),
+        Trans(LightCmd(CT.OFF), EncCmd(0x06)),
+        Trans(LightCmd(CT.TOGGLE, 1), EncCmd(0x13)),
+        Trans(LightCmd(CT.LIGHT_CWW_COLD_WARM).param(3).arg0(0).arg1(0.1), EncCmd(0x10)), # night mode
+        Trans(LightCmd(CT.LIGHT_CWW_CCT).param(1), EncCmd(0x0A)).copy_arg0(), # K+ 
+        Trans(LightCmd(CT.LIGHT_CWW_CCT).param(2), EncCmd(0x0B)).copy_arg0(), # K-
+        Trans(LightCmd(CT.LIGHT_CWW_DIM).param(1), EncCmd(0x02)).copy_arg0(), # B+
+        Trans(LightCmd(CT.LIGHT_CWW_DIM).param(2), EncCmd(0x03)).copy_arg0(), # B-
+        Trans(LightCmd(CT.LIGHT_CWW_COLD_WARM).param(2), EncCmd(0x07)), # CCT / brightness Cycle
     ]),
 
 ```
@@ -29,32 +31,157 @@ class BleAdvTranslator_default_translator_remote: public BleAdvTranslator
 {
 public:
   void g2e_cmd(const BleAdvGenCmd & g, BleAdvEncCmd & e) const override {
-    if ((g.cmd == ble_adv_handler::LIGHT_ON)) { e.cmd = 8; }
-    if ((g.cmd == ble_adv_handler::LIGHT_OFF)) { e.cmd = 6; }
-    if ((g.cmd == ble_adv_handler::LIGHT_SEC_TOGGLE)) { e.cmd = 19; }
-    if ((g.cmd == ble_adv_handler::LIGHT_WCOLOR) && (g.param == 3) && (g.args[0] == 0) && (g.args[1] == 0.1f)) { e.cmd = 16; }
-    if ((g.cmd == ble_adv_handler::LIGHT_CCT) && (g.param == 1)) { e.cmd = 10; e.args[0] = (float)1 * g.args[0]; e.args[1] = (float)1 * g.args[1]; e.args[2] = (float)1 * g.args[2]; }
-    if ((g.cmd == ble_adv_handler::LIGHT_CCT) && (g.param == 2)) { e.cmd = 11; e.args[0] = (float)1 * g.args[0]; e.args[1] = (float)1 * g.args[1]; e.args[2] = (float)1 * g.args[2]; }
-    if ((g.cmd == ble_adv_handler::LIGHT_DIM) && (g.param == 1)) { e.cmd = 2; e.args[0] = (float)1 * g.args[0]; e.args[1] = (float)1 * g.args[1]; e.args[2] = (float)1 * g.args[2]; }
-    if ((g.cmd == ble_adv_handler::LIGHT_DIM) && (g.param == 2)) { e.cmd = 3; e.args[0] = (float)1 * g.args[0]; e.args[1] = (float)1 * g.args[1]; e.args[2] = (float)1 * g.args[2]; }
-    if ((g.cmd == ble_adv_handler::LIGHT_WCOLOR) && (g.param == 2)) { e.cmd = 7; }
+    if ((g.cmd == CommandType::ON) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0)) { e.cmd = 0x08; }
+    if ((g.cmd == CommandType::OFF) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0)) { e.cmd = 0x06; }
+    if ((g.cmd == CommandType::TOGGLE) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 1)) { e.cmd = 0x13; }
+    if ((g.cmd == CommandType::LIGHT_CWW_COLD_WARM) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 3) && (g.args[0] == 0) && (g.args[1] == 0.1f)) { e.cmd = 0x10; }
+    if ((g.cmd == CommandType::LIGHT_CWW_CCT) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 1)) { e.cmd = 0x0A; e.args[0] = g.args[0]; }
+    if ((g.cmd == CommandType::LIGHT_CWW_CCT) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 2)) { e.cmd = 0x0B; e.args[0] = g.args[0]; }
+    if ((g.cmd == CommandType::LIGHT_CWW_DIM) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 1)) { e.cmd = 0x02; e.args[0] = g.args[0]; }
+    if ((g.cmd == CommandType::LIGHT_CWW_DIM) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 2)) { e.cmd = 0x03; e.args[0] = g.args[0]; }
+    if ((g.cmd == CommandType::LIGHT_CWW_COLD_WARM) && (g.ent_type == EntityType::LIGHT) && (g.ent_index == 0) && (g.param == 2)) { e.cmd = 0x07; }
   }
   void e2g_cmd(const BleAdvEncCmd & e, BleAdvGenCmd & g) const override {
-    if ((e.cmd == 8)) { g.cmd = ble_adv_handler::LIGHT_ON; }
-    if ((e.cmd == 6)) { g.cmd = ble_adv_handler::LIGHT_OFF; }
-    if ((e.cmd == 19)) { g.cmd = ble_adv_handler::LIGHT_SEC_TOGGLE; }
-    if ((e.cmd == 16)) { g.cmd = ble_adv_handler::LIGHT_WCOLOR; g.param = 3; g.args[0] = 0; g.args[1] = 0.1f; }
-    if ((e.cmd == 10)) { g.cmd = ble_adv_handler::LIGHT_CCT; g.param = 1; g.args[0] = ((float)e.args[0]) / (float)1; g.args[1] = ((float)e.args[1]) / (float)1; g.args[2] = ((float)e.args[2]) / (float)1; }
-    if ((e.cmd == 11)) { g.cmd = ble_adv_handler::LIGHT_CCT; g.param = 2; g.args[0] = ((float)e.args[0]) / (float)1; g.args[1] = ((float)e.args[1]) / (float)1; g.args[2] = ((float)e.args[2]) / (float)1; }
-    if ((e.cmd == 2)) { g.cmd = ble_adv_handler::LIGHT_DIM; g.param = 1; g.args[0] = ((float)e.args[0]) / (float)1; g.args[1] = ((float)e.args[1]) / (float)1; g.args[2] = ((float)e.args[2]) / (float)1; }
-    if ((e.cmd == 3)) { g.cmd = ble_adv_handler::LIGHT_DIM; g.param = 2; g.args[0] = ((float)e.args[0]) / (float)1; g.args[1] = ((float)e.args[1]) / (float)1; g.args[2] = ((float)e.args[2]) / (float)1; }
-    if ((e.cmd == 7)) { g.cmd = ble_adv_handler::LIGHT_WCOLOR; g.param = 2; }
+    if ((e.cmd == 0x08)) { g.cmd = CommandType::ON; g.ent_type = EntityType::LIGHT; g.ent_index = 0; }
+    if ((e.cmd == 0x06)) { g.cmd = CommandType::OFF; g.ent_type = EntityType::LIGHT; g.ent_index = 0; }
+    if ((e.cmd == 0x13)) { g.cmd = CommandType::TOGGLE; g.ent_type = EntityType::LIGHT; g.ent_index = 1; }
+    if ((e.cmd == 0x10)) { g.cmd = CommandType::LIGHT_CWW_COLD_WARM; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 3; g.args[0] = 0; g.args[1] = 0.1f; }
+    if ((e.cmd == 0x0A)) { g.cmd = CommandType::LIGHT_CWW_CCT; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 1; g.args[0] = e.args[0]; }
+    if ((e.cmd == 0x0B)) { g.cmd = CommandType::LIGHT_CWW_CCT; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 2; g.args[0] = e.args[0]; }
+    if ((e.cmd == 0x02)) { g.cmd = CommandType::LIGHT_CWW_DIM; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 1; g.args[0] = e.args[0]; }
+    if ((e.cmd == 0x03)) { g.cmd = CommandType::LIGHT_CWW_DIM; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 2; g.args[0] = e.args[0]; }
+    if ((e.cmd == 0x07)) { g.cmd = CommandType::LIGHT_CWW_COLD_WARM; g.ent_type = EntityType::LIGHT; g.ent_index = 0; g.param = 2; }
   }
 };
 
 } // namespace ble_adv_handler
 } // namespace esphome
 ```
+## Individual Command Translator: `Trans`
+Each Individual command translator is composed of 3 parts:
+* Conditions on the Generic Command: python class `GenCmd`, specialized by `ContCmd` (Controller), `LightCmd`(Light), `FanCmd`(Fan), `AllCmd`(All entities)
+* Conditions on the Encoder Command: python class `EncCmd`
+* Actions (copy / multiply): python class `Trans`
+
+Let's take a basic example:
+```python
+Trans(LightCmd(CT.ON), EncCmd(0x08))
+```
+Here the translator is simply translating a Light Command (ON) into an Encoder command (cmd code 0x08)
+
+A more complex example:
+```python
+Trans(FanCmd(CT.FAN_ONOFF_SPEED).arg1(6), EncCmd(0x31).param(32)).copy_arg0()
+```
+This translator will translate a Fan Speed Command that verifies the conditions (arg1 == 6) into an Encoder with cmd code 0x31 and param0x20, and copies the arg0 from one command into the other. In the details it will generate the following:
+```cpp
+// generic -> encoder
+    if ((g.cmd == CommandType::FAN_ONOFF_SPEED) && (g.ent_type == EntityType::FAN) && (g.ent_index == 0) && (g.args[1] == 6)) { e.cmd = 0x31; e.param1 = 32; e.args[0] = g.args[0]; }
+
+// encoder -> generic:
+    if ((e.cmd == 0x31) && (e.param1 == 32)) { g.cmd = CommandType::FAN_ONOFF_SPEED; g.ent_type = EntityType::FAN; g.ent_index = 0; g.args[1] = 6; g.args[0] = e.args[0]; }
+```
+Note that the condition (g.arg1 == 6) on the generic command is converted into an action (g.arg1 = 6;) on the reversed way.
+
+The `copy_arg0` is one of the numerous available commands to process actions for the available `attr` in (`param`, `arg0`, `arg1`, `arg2`):
+```python
+copy_<attr>()                      # Copies 'attr' from generic to encoder
+copy_<attr_g>_to_<attr_e>()        # Copies 'attr_g' from generic to 'attr_e' in encoder
+multi_<attr>(factor)               # Multiplies 'attr' by 'factor' from generic and copies the result to 'attr' encoder
+multi_<attr_g>_to_<attr_e>(factor) # Multiplies 'attr_g' by 'factor' from generic and copies the result to 'attr_e' encoder
+```
+The 'Multiply' is transformed into 'Divide' automatically in the reverse way encoder -> generic.
+
+You can also specify `custom_exec` with directly the C++ code to be added for complex processes.
+
+## Encoder Command: `EncCmd`
+This is the basic class representing an encoder command `BleAdvEncCmd` used by the framework to communicate with BLE ADV encoders:
+* **cmd**: uint8_t (integer 0 -> 255, corresponding to 0x00 -> 0xFF in hexa)
+* **param**: uint8_t
+* **arg0, arg1, arg2**: args, as uint8_t
+
+## Generic Command: `GenCmd`
+Can be specialized by `ContCmd` (Controller), `LightCmd`(Light), `FanCmd`(Fan), `AllCmd`(All entities)
+
+This is the basic class representing a generic command `BleAdvGenCmd` used by the framework to communicate with HA Entities:
+* **cmd**: enum `CommandType`, represented as `CT` in the python software
+* **type**: enum `EntityType`, represented as `ET` in the python software
+* **index**: uint8_t (0 for Main Light or Main Fan, 1 for Secondary Light)
+* **param**: uint8_t
+* **arg0, arg1, arg2**: args, as float
+
+The **type** can be one of the following:
+* ET.LIGHT: Light type, default type for `LightCmd`.
+* ET.FAN: Fan type, default type for `FanCmd`.
+* ET.CONTROLLER: Controller type, default type for `ContCmd`. To be used for TIMER, PAIR, UNPAIR.
+* ET.ALL: ALL type, default type for `AllCmd`. Can be used for ON and OFF to target all entities.
+
+The following Generic Commands can be issued / received by the framework (if not specifed, the `param` and `argx` are not used).
+
+* Global Commands
+
+  Those commands can target a FAN or LIGHT entity, or ALL entities.
+  * ON: switches on the entity
+  * OFF: switches OFF the entity
+
+  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+  * TOGGLE: change the state of the entity ON <-> OFF
+
+* Controller Commands
+  * TIMER: sets a timer. `arg0` contains the number of minutes.
+  * PAIR: pair.
+  * UNPAIR: unpair. 
+
+* Fan Specific Commands
+  * FAN_ONOFF_SPEED: setup the Fan Speed. If 0 the Fan is switched OFF. `arg0` contains the speed / `arg1` contains the max speed.
+  * FAN_DIR: setup the Fan direction. `arg0` contains either 0 for direction FORWARD, or 1 for direction REVERSE.
+  * FAN_OSC: setup the oscillating. `arg0` contains 0 to switch OFF, or 1 to switch ON.
+  * FAN_FULL: contains the whole Fan state:
+    * `param`: indicators specifying what changed, see software...
+    * `arg0`: the speed
+    * `arg1`: 0 for direction FORWARD, 1 for direction REVERSE
+    * `arg2`: 0 to switch OFF, 1 to switch ON
+
+  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+  * FAN_DIR_TOGGLE: toggles the direction (not emitted, only used on reverse).
+  * FAN_OSC_TOGGLE: toggles the oscillating (not emitted, only used on reverse).
+
+* CWW Light Specific Commands
+
+  In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
+
+  * LIGHT_CWW_COLD_WARM: changes the Cold / Warm. `arg0` contains the cold percentage / `arg1` the warm percentage. `param` is 0.
+  * LIGHT_CWW_COLD_DIM: changes the CT / Brightness. `arg0` contains the cold to warm percentage / `arg1` the brightness percentage. `param` is 0.
+  * LIGHT_CWW_DIM: changes the Brightness. `arg0` contains the brightness percentage. `param` is 0.
+  * LIGHT_CWW_CCT: changes the CT. `arg0` contains the cold to warm percentage. `param` is 0.
+
+  Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_CWW_COLD_WARM / LIGHT_CWW_COLD_DIM / (LIGHT_CWW_DIM, LIGHT_CWW_CCT)
+
+  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+  * LIGHT_CWW_COLD_WARM: same as above but `param` NOT 0, to allow the distinction in beetween different commands as 'night mode', 'full white', ...
+  * LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it
+  * LIGHT_CWW_CCT: `param` is 1 to Increase CT, 2 to decrease it
+
+* RGB Light Specific Commands
+
+  In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
+
+  * LIGHT_RGB_FULL: changes the red/green/blue including brightness. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
+  * LIGHT_RGB_DIM: changes the Brightness. `arg0` contains the brightness percentage. `param` is 0.
+  * LIGHT_RGB_RGB: changes the red/green/blue. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
+
+  Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_RGB_FULL / (LIGHT_RGB_DIM, LIGHT_RGB_RGB)
+
+  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+  * LIGHT_CWW_COLD_WARM: same as above but `param` NOT 0, to allow the distinction in beetween different commands as 'night mode', 'full white', ...
+  * LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it
+  * LIGHT_CWW_CCT: `param` is 1 to Increase CT, 2 to decrease it
+
+
+
+
+
+
 # Codec definition
 An instance of encoder is defined in python 'ble_adv_handler/codec.py, for example:
 ```python
@@ -240,6 +367,7 @@ or
 
 # User Defined codecs and translators
 (`dev` branch only for now)
+
 The ble_adv_manager component allows to define new translators and codecs directly in the yaml configuration, the same way they would be in python, just more verbose...:
 
 ```yaml
@@ -296,7 +424,7 @@ Note that `yaml` also allows definition as dictionary, so it makes things more '
       cmds:
         - {gen: {cmd: LIGHT_ON}, enc: {cmd: 0x10}}
         - {gen: {cmd: LIGHT_OFF}, enc: {cmd: 0x11}}
-        - {gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}, enc: {cmd: 0x21}, modifiers: {function: multi_args, args: 255}}
+        - {gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}, enc: {cmd: 0x21}, modifiers: {function: multi_arg0, args: 255}}
 
 ```
 Or even:
@@ -309,7 +437,7 @@ Or even:
           enc: {cmd: 0x11}
         - gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}
           enc: {cmd: 0x21}
-          modifiers: {function: multi_args, args: 255}
+          modifiers: {function: multi_arg0, args: 255}
 
 ```
 

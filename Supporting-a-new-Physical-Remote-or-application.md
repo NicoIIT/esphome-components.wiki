@@ -238,7 +238,8 @@ or
 [14:08:50][D][remote - v4:264]: 'Checksum' differs - expected: '0x79', received: '0x77'
 ```
 
-# User Defined codecs and translators (`dev` branch only for now)
+# User Defined codecs and translators
+(`dev` branch only for now)
 The ble_adv_manager component allows to define new translators and codecs directly in the yaml configuration, the same way they would be in python, just more verbose...:
 
 ```yaml
@@ -267,7 +268,7 @@ ble_adv_handler:
           enc:
             cmd: 0x21
           modifiers:
-            - function: multi_args
+            - function: multi_arg0
               args: 255
   codecs:
     - id: my_codec

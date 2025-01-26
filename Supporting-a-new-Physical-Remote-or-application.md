@@ -94,6 +94,10 @@ The 'Multiply' is transformed into 'Divide' automatically in the reverse way enc
 
 You can also specify `custom_exec` with directly the C++ code to be added for complex processes.
 
+Special functions:
+* `no_direct`: specifies that no command translator will be generated for the generic -> encoder way (g2e). This is used for shortcut buttons on phone App or physical remotes that are using different encoder command code for the same generic function with hard coded values and that may conflict with the main generic function
+* `no_reverse`: specifies that no command translator will be generated for the encoder -> generic way (e2g). This is used for Fan Speed command for instance in order to adapt to the 3 or 6 level speed both supported by the framework but only one of those mode is usually supported by the app.
+
 ## Encoder Command: `EncCmd`
 This is the basic class representing an encoder command `BleAdvEncCmd` used by the framework to communicate with BLE ADV encoders:
 * **cmd**: uint8_t (integer 0 -> 255, corresponding to 0x00 -> 0xFF in hexa)
@@ -116,70 +120,70 @@ The **type** can be one of the following:
 * ET.CONTROLLER: Controller type, default type for `ContCmd`. To be used for TIMER, PAIR, UNPAIR.
 * ET.ALL: ALL type, default type for `AllCmd`. Can be used for ON and OFF to target all entities.
 
-The following Generic Commands can be issued / received by the framework (if not specifed, the `param` and `argx` are not used).
+The Generic Commands hereafter can be issued / received by the framework. If not specifed, the `param` and `argx` are not used.
 
-* Global Commands
+### All Commands
 
-  Those commands can target a FAN or LIGHT entity, or ALL entities.
-  * ON: switches on the entity
-  * OFF: switches OFF the entity
+Those commands target ALL entities, they can only be received (reverse only) by the framework.
+* ON: switches ON all entities
+* OFF: switches OFF all entities
 
-  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
-  * TOGGLE: change the state of the entity ON <-> OFF
+### Controller Commands
+* TIMER: sets a timer. `arg0` contains the number of minutes.
+* PAIR: pair.
+* UNPAIR: unpair. 
 
-* Controller Commands
-  * TIMER: sets a timer. `arg0` contains the number of minutes.
-  * PAIR: pair.
-  * UNPAIR: unpair. 
+### Fan Specific Commands
+* FAN_ONOFF_SPEED: setup the Fan Speed. If 0 the Fan is switched OFF. `arg0` contains the speed / `arg1` contains the max speed.
+* FAN_DIR: setup the Fan direction. `arg0` contains either 0 for direction FORWARD, or 1 for direction REVERSE.
+* FAN_OSC: setup the oscillating. `arg0` contains 0 to switch OFF, or 1 to switch ON.
+* FAN_FULL: contains the whole Fan state:
+  * `param`: indicators specifying what changed, see software...
+  * `arg0`: the speed
+  * `arg1`: 0 for direction FORWARD, 1 for direction REVERSE
+  * `arg2`: 0 to switch OFF, 1 to switch ON
 
-* Fan Specific Commands
-  * FAN_ONOFF_SPEED: setup the Fan Speed. If 0 the Fan is switched OFF. `arg0` contains the speed / `arg1` contains the max speed.
-  * FAN_DIR: setup the Fan direction. `arg0` contains either 0 for direction FORWARD, or 1 for direction REVERSE.
-  * FAN_OSC: setup the oscillating. `arg0` contains 0 to switch OFF, or 1 to switch ON.
-  * FAN_FULL: contains the whole Fan state:
-    * `param`: indicators specifying what changed, see software...
-    * `arg0`: the speed
-    * `arg1`: 0 for direction FORWARD, 1 for direction REVERSE
-    * `arg2`: 0 to switch OFF, 1 to switch ON
+Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+* ON: switches ON the fan
+* OFF: switches OFF the fan
+* TOGGLE: change the state of the fan ON <-> OFF
+* FAN_DIR_TOGGLE: toggles the direction (not emitted, only used on reverse).
+* FAN_OSC_TOGGLE: toggles the oscillating (not emitted, only used on reverse).
 
-  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
-  * FAN_DIR_TOGGLE: toggles the direction (not emitted, only used on reverse).
-  * FAN_OSC_TOGGLE: toggles the oscillating (not emitted, only used on reverse).
+### Light Specific common Commands
 
-* CWW Light Specific Commands
+Those commands are used by all Light types: Binary, Cold / Warn White / RGB
+* ON: switches ON the light
+* OFF: switches OFF the light
 
-  In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
+Those additional commands can be used in reverse only, to handle specific physical remotes commands:
 
-  * LIGHT_CWW_COLD_WARM: changes the Cold / Warm. `arg0` contains the cold percentage / `arg1` the warm percentage. `param` is 0.
-  * LIGHT_CWW_COLD_DIM: changes the CT / Brightness. `arg0` contains the cold to warm percentage / `arg1` the brightness percentage. `param` is 0.
-  * LIGHT_CWW_DIM: changes the Brightness. `arg0` contains the brightness percentage. `param` is 0.
-  * LIGHT_CWW_CCT: changes the CT. `arg0` contains the cold to warm percentage. `param` is 0.
+* TOGGLE: change the state of the fan ON <-> OFF
 
-  Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_CWW_COLD_WARM / LIGHT_CWW_COLD_DIM / (LIGHT_CWW_DIM, LIGHT_CWW_CCT)
+### CWW Light Specific Commands
 
-  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
-  * LIGHT_CWW_COLD_WARM: same as above but `param` NOT 0, to allow the distinction in beetween different commands as 'night mode', 'full white', ...
-  * LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it
-  * LIGHT_CWW_CCT: `param` is 1 to Increase CT, 2 to decrease it
+In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
 
-* RGB Light Specific Commands
+* LIGHT_CWW_COLD_WARM: changes the Cold / Warm. `arg0` contains the cold percentage / `arg1` the warm percentage.
+* LIGHT_CWW_COLD_DIM: changes the CT / Brightness. `arg0` contains the cold to warm percentage / `arg1` the brightness percentage.
+* LIGHT_CWW_DIM: changes the Brightness. `arg0` contains the brightness percentage.
+* LIGHT_CWW_CCT: changes the CT. `arg0` contains the cold to warm percentage.
 
-  In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
+Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_CWW_COLD_WARM / LIGHT_CWW_COLD_DIM / (LIGHT_CWW_DIM, LIGHT_CWW_CCT)
 
-  * LIGHT_RGB_FULL: changes the red/green/blue including brightness. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
-  * LIGHT_RGB_DIM: changes the Brightness. `arg0` contains the brightness percentage. `param` is 0.
-  * LIGHT_RGB_RGB: changes the red/green/blue. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
+Those additional commands can be used in reverse only, to handle specific physical remotes commands:
+* LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it. `arg0` the brightness percentage.
+* LIGHT_CWW_CCT: `param` is 1 to Increase CT, 2 to decrease it. `arg0` contains the warm percentage
 
-  Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_RGB_FULL / (LIGHT_RGB_DIM, LIGHT_RGB_RGB)
+### RGB Light Specific Commands
 
-  Those additional commands can be used in reverse only, to handle specific physical remotes commands:
-  * LIGHT_CWW_COLD_WARM: same as above but `param` NOT 0, to allow the distinction in beetween different commands as 'night mode', 'full white', ...
-  * LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it
-  * LIGHT_CWW_CCT: `param` is 1 to Increase CT, 2 to decrease it
+In those commands, when a 'percentage' is specified it is always a float in between [0.0, 1.0]
 
+* LIGHT_RGB_FULL: changes the red/green/blue including brightness. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
+* LIGHT_RGB_DIM: changes the Brightness. `arg0` contains the brightness percentage. `param` is 0.
+* LIGHT_RGB_RGB: changes the red/green/blue. `arg0` contains the red percentage / `arg1` the green percentage / `arg2` the blue percentage. `param` is 0.
 
-
-
+Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_RGB_FULL / (LIGHT_RGB_DIM, LIGHT_RGB_RGB)
 
 
 # Codec definition

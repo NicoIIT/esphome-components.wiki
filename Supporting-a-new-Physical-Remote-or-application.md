@@ -222,8 +222,8 @@ Those additional commands can be used in reverse only, to handle specific physic
 * ON: switches ON the fan
 * OFF: switches OFF the fan
 * TOGGLE: change the state of the fan ON <-> OFF
-* FAN_DIR_TOGGLE: toggles the direction (not emitted, only used on reverse).
-* FAN_OSC_TOGGLE: toggles the oscillating (not emitted, only used on reverse).
+* FAN_DIR_TOGGLE: toggles the direction.
+* FAN_OSC_TOGGLE: toggles the oscillating.
 
 ### Light Specific common Commands
 
@@ -247,8 +247,8 @@ In those commands, when a 'percentage' is specified it is always a float in betw
 Those commands are EXCLUSIVE and cannot be defined together in a translator for a same entity: LIGHT_CWW_COLD_WARM / LIGHT_CWW_COLD_DIM / (LIGHT_CWW_DIM, LIGHT_CWW_WARM)
 
 Those additional commands can be used in reverse only, to handle specific physical remotes commands:
-* LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it. `arg0` the brightness percentage.
-* LIGHT_CWW_WARM: `param` is 1 to Increase CT, 2 to decrease it. `arg0` contains the warm percentage
+* LIGHT_CWW_DIM: `param` is 1 to Increase brightness, 2 to decrease it.
+* LIGHT_CWW_WARM: `param` is 1 to Increase CT, 2 to decrease it.
 
 ### RGB Light Specific Commands
 
@@ -460,23 +460,24 @@ ble_adv_handler:
       extend: default_translator_flv2
       cmds:
         - gen:
-            cmd: LIGHT_ON
+            cmd: ON
+            type: LIGHT
           enc:
             cmd: 0x10
         - gen:
-            cmd: LIGHT_OFF
+            cmd: OFF
+            type: LIGHT
           enc:
             cmd: 0x11
         - gen:
-            cmd: LIGHT_WCOLOR
+            cmd: LIGHT_CWW_COLD_WARM
+            type: LIGHT
             param: 0
-            arg0: 0
-            arg1: 0
+            arg1_min: 0.1
           enc:
             cmd: 0x21
-          modifiers:
-            - function: multi_arg0
-              args: 255
+          trans:
+            - multi_arg0: 255
   codecs:
     - id: my_codec
       class: FanLampEncoderV2
@@ -495,28 +496,30 @@ Here we define:
 * a translator with id 'my_translator' that extends the default 'default_translator_flv2' with 3 new commands
 * a codec with id 'my_codec' using settings similar to the ones of 'FanLamp_pro / v2', but using the custom translator 'my_translator' and a different header _FA.FA_
 
+All the functions defined in the [Translator](#translator) chapter are also directly usable as properties here, `multi_arg0` and `arg1_min` are examples.
+
 This allows a simplified approach when there is no need to define a new C++ encoder but use an existing one.
 
-Note that `yaml` also allows definition as dictionary, so it makes things more 'compact' and I would say I prefer, but it's anyone's choice:
+Note that `yaml` also allows definition as dictionary, so it makes things more 'compact' and I would say I prefer(especially when you have 20 translators...), but it's anyone's choice:
 ```yaml
       ...
       cmds:
-        - {gen: {cmd: LIGHT_ON}, enc: {cmd: 0x10}}
-        - {gen: {cmd: LIGHT_OFF}, enc: {cmd: 0x11}}
-        - {gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}, enc: {cmd: 0x21}, modifiers: {function: multi_arg0, args: 255}}
+        - {gen: {cmd: ON, type: LIGHT}, enc: {cmd: 0x10}}
+        - {gen: {cmd: OFF, type: LIGHT}, enc: {cmd: 0x11}}
+        - {gen: {cmd: LIGHT_CWW_COLD_WARM, type: LIGHT, param: 0, arg1_min: 0.1}, enc: {cmd: 0x21}, trans: {multi_arg0: 255}}
 
 ```
 Or even:
 ```yaml
       ...
       cmds:
-        - gen: {cmd: LIGHT_ON}
+        - gen: {cmd: ON, type: LIGHT}
           enc: {cmd: 0x10}
-        - gen: {cmd: LIGHT_OFF}
+        - gen: {cmd: OFF, type: LIGHT}
           enc: {cmd: 0x11}
-        - gen: {cmd: LIGHT_WCOLOR, param: 0, arg0: 0, arg1: 0}
+        - gen: {cmd: LIGHT_CWW_COLD_WARM, type: LIGHT, param: 0, arg1_min: 0.1}
           enc: {cmd: 0x21}
-          modifiers: {function: multi_arg0, args: 255}
+          trans: {multi_arg0: 255}
 
 ```
 

@@ -445,7 +445,6 @@ or
 ```
 
 # User Defined codecs and translators
-(`dev` branch only for now)
 
 The ble_adv_manager component allows to define new translators and codecs directly in the yaml configuration, the same way they would be in python, just more verbose...:
 
